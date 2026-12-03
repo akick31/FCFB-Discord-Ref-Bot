@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.commands.coach
 
 import com.fcfb.discord.refbot.api.team.TeamClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -10,10 +12,12 @@ import dev.kord.rest.builder.interaction.string
 
 class GetTeamCoachesCommand(
     private val teamClient: TeamClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "get_team_coaches"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "get_team_coaches",
+            name,
             "Get the coaches for a team",
         ) {
             string("team", "Team") {
@@ -22,7 +26,10 @@ class GetTeamCoachesCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is getting the team coaches in channel ${interaction.channelId.value}",
         )

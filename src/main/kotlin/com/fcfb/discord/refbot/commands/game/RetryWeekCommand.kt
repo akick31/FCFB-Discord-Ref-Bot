@@ -1,6 +1,9 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.dto.PollingConfig
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.polling.GameWeekPollingUtils
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
@@ -10,10 +13,12 @@ import dev.kord.rest.builder.interaction.string
 
 class RetryWeekCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "retry_week"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "retry_week",
+            name,
             "Retry failed games from a previous start_week job",
         ) {
             string("job_id", "The job ID from the original start_week command") {
@@ -22,7 +27,10 @@ class RetryWeekCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         val jobId = command.options["job_id"]!!.value.toString()
 
@@ -59,7 +67,7 @@ class RetryWeekCommand(
                     gameClient = gameClient,
                     response = response,
                     config =
-                        GameWeekPollingUtils.PollingConfig(
+                        PollingConfig(
                             jobId = newJobId,
                             title = "Retry Job -- `$newJobId`\n(Original job: `$originalJobId`)",
                             onComplete = { pollingResult ->

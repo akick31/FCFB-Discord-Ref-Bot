@@ -1,11 +1,11 @@
 package com.fcfb.discord.refbot.utils.game
 
+import com.fcfb.discord.refbot.exception.InvalidPlayCallException
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.enums.game.GameMode
 import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.PlayType
 import com.fcfb.discord.refbot.model.enums.play.RunoffType
-import com.fcfb.discord.refbot.utils.system.InvalidPlayCallException
 import dev.kord.core.entity.Message
 
 class GameParsingUtils {

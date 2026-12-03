@@ -1,7 +1,8 @@
 package com.fcfb.discord.refbot.api.game
 
 import com.fasterxml.jackson.core.type.TypeReference
-import com.fcfb.discord.refbot.api.utils.ApiUtils
+import com.fcfb.discord.refbot.api.utils.ApiExecutor
+import com.fcfb.discord.refbot.api.utils.ApiUrlConfig
 import com.fcfb.discord.refbot.api.utils.HttpClientConfig
 import com.fcfb.discord.refbot.config.jackson.JacksonConfig
 import com.fcfb.discord.refbot.model.domain.Game
@@ -19,7 +20,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -27,24 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.Properties
 
 class GameClient(
-    private val apiUtils: ApiUtils,
+    private val apiExecutor: ApiExecutor,
     private val httpClient: HttpClient = HttpClientConfig.client,
-    private val baseUrl: String = loadBaseUrl(),
+    private val baseUrl: String = ApiUrlConfig.loadBaseUrl(),
 ) {
-    private companion object {
-        fun loadBaseUrl(): String {
-            val stream =
-                GameClient::class.java.classLoader.getResourceAsStream("application.properties")
-                    ?: throw RuntimeException("application.properties file not found")
-            val properties = Properties()
-            properties.load(stream)
-            return properties.getProperty("api.url")
-        }
-    }
-
     internal suspend fun startGame(
         subdivision: Subdivision,
         homeTeam: String,
@@ -52,19 +40,8 @@ class GameClient(
         tvChannel: TVChannel?,
         gameType: GameType,
     ): Map<Game?, String?> {
-        val startRequest =
-            StartRequest(
-                homePlatform = Platform.DISCORD,
-                awayPlatform = Platform.DISCORD,
-                subdivision = subdivision,
-                homeTeam = homeTeam,
-                awayTeam = awayTeam,
-                tvChannel = tvChannel,
-                gameType = gameType,
-            )
-
         val endpointUrl = "$baseUrl/game-creation"
-        return postRequestWithBody(endpointUrl, startRequest)
+        return startGameRequest(endpointUrl, subdivision, homeTeam, awayTeam, tvChannel, gameType)
     }
 
     internal suspend fun startOvertimeGame(
@@ -74,19 +51,8 @@ class GameClient(
         tvChannel: TVChannel?,
         gameType: GameType,
     ): Map<Game?, String?> {
-        val startRequest =
-            StartRequest(
-                homePlatform = Platform.DISCORD,
-                awayPlatform = Platform.DISCORD,
-                subdivision = subdivision,
-                homeTeam = homeTeam,
-                awayTeam = awayTeam,
-                tvChannel = tvChannel,
-                gameType = gameType,
-            )
-
         val endpointUrl = "$baseUrl/game-creation/overtime"
-        return postRequestWithBody(endpointUrl, startRequest)
+        return startGameRequest(endpointUrl, subdivision, homeTeam, awayTeam, tvChannel, gameType)
     }
 
     internal suspend fun updateRequestMessageId(
@@ -207,22 +173,15 @@ class GameClient(
         week: Int,
     ): Map<String?, String?> {
         val endpointUrl = "$baseUrl/start-game-week-job?season=$season&week=$week"
-        return try {
-            val response: HttpResponse = httpClient.post(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            val node = objectMapper.readTree(jsonResponse)
-            val jobId = node.get("job_id")?.asText() ?: node.get("jobId")?.asText()
-            mapOf(jobId to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while starting week")
-            if (e.message?.contains("Connection refused") == true) {
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while starting week",
+            { jsonResponse ->
+                val node = JacksonConfig().configureGameMapping().readTree(jsonResponse)
+                node.get("job_id")?.asText() ?: node.get("jobId")?.asText()
+            },
+            { client -> client.post(endpointUrl) },
+        )
     }
 
     internal suspend fun getGameWeekJobStatus(jobId: String): Map<String, Any?>? {
@@ -243,40 +202,47 @@ class GameClient(
 
     internal suspend fun retryFailedGames(jobId: String): Map<String?, String?> {
         val endpointUrl = "$baseUrl/start-game-week-job/retry?jobId=$jobId"
-        return try {
-            val response: HttpResponse = httpClient.post(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            val node = objectMapper.readTree(jsonResponse)
-            val newJobId = node.get("job_id")?.asText() ?: node.get("jobId")?.asText()
-            mapOf(newJobId to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while retrying failed games")
-            if (e.message?.contains("Connection refused") == true) {
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while retrying failed games",
+            { jsonResponse ->
+                val node = JacksonConfig().configureGameMapping().readTree(jsonResponse)
+                node.get("job_id")?.asText() ?: node.get("jobId")?.asText()
+            },
+            { client -> client.post(endpointUrl) },
+        )
+    }
+
+    private suspend fun startGameRequest(
+        endpointUrl: String,
+        subdivision: Subdivision,
+        homeTeam: String,
+        awayTeam: String,
+        tvChannel: TVChannel?,
+        gameType: GameType,
+    ): Map<Game?, String?> {
+        val startRequest =
+            StartRequest(
+                homePlatform = Platform.DISCORD,
+                awayPlatform = Platform.DISCORD,
+                subdivision = subdivision,
+                homeTeam = homeTeam,
+                awayTeam = awayTeam,
+                tvChannel = tvChannel,
+                gameType = gameType,
+            )
+        return postRequestWithBody(endpointUrl, startRequest)
     }
 
     private suspend fun putRequest(endpointUrl: String): Map<Game?, String?> {
-        return try {
-            val response: HttpResponse = httpClient.put(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Game::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a put request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a put request to the game endpoint",
+            { jsonResponse ->
+                JacksonConfig().configureGameMapping().readValue(jsonResponse, Game::class.java)
+            },
+            { client -> client.put(endpointUrl) },
+        )
     }
 
     private suspend fun putRequestStatus(
@@ -293,110 +259,78 @@ class GameClient(
     }
 
     private suspend fun postRequest(endpointUrl: String): Map<Game?, String?> {
-        return try {
-            val response: HttpResponse = httpClient.post(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Game::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a post request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a post request to the game endpoint",
+            { jsonResponse ->
+                JacksonConfig().configureGameMapping().readValue(jsonResponse, Game::class.java)
+            },
+            { client -> client.post(endpointUrl) },
+        )
     }
 
     private suspend fun postRequestList(endpointUrl: String): Map<List<Game>?, String?> {
-        return try {
-            val response: HttpResponse = httpClient.post(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            val gameListType = objectMapper.typeFactory.constructCollectionType(List::class.java, Game::class.java)
-            val game: List<Game> = objectMapper.readValue(jsonResponse, gameListType)
-            mapOf(game to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a post request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a post request to the game endpoint",
+            { jsonResponse ->
+                val objectMapper = JacksonConfig().configureGameMapping()
+                val gameListType = objectMapper.typeFactory.constructCollectionType(List::class.java, Game::class.java)
+                objectMapper.readValue(jsonResponse, gameListType)
+            },
+            { client -> client.post(endpointUrl) },
+        )
     }
 
     private suspend fun postRequestWithBody(
         endpointUrl: String,
         body: Any,
     ): Map<Game?, String?> {
-        return try {
-            val response: HttpResponse =
-                httpClient.post(endpointUrl) {
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a post request to the game endpoint",
+            { jsonResponse ->
+                JacksonConfig().configureGameMapping().readValue(jsonResponse, Game::class.java)
+            },
+            { client ->
+                client.post(endpointUrl) {
                     contentType(ContentType.Application.Json)
                     setBody(body)
                 }
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Game::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a post request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+            },
+        )
     }
 
     private suspend fun getRequest(endpointUrl: String): Map<Game?, String?> {
-        return try {
-            val response =
-                httpClient.get(endpointUrl) {
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a get request to the game endpoint",
+            { jsonResponse ->
+                JacksonConfig().configureGameMapping().readValue(jsonResponse, Game::class.java)
+            },
+            { client ->
+                client.get(endpointUrl) {
                     contentType(ContentType.Application.Json)
                 }
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Game::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a get request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+            },
+        )
     }
 
     private suspend fun getRequestList(endpointUrl: String): Map<List<Game>?, String?> {
-        return try {
-            val response =
-                httpClient.get(endpointUrl) {
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a get request to the game endpoint",
+            { jsonResponse ->
+                val pagedResponse: PagedResponse<Game> =
+                    JacksonConfig().configureGameMapping().readValue(jsonResponse, object : TypeReference<PagedResponse<Game>>() {})
+                pagedResponse.content
+            },
+            { client ->
+                client.get(endpointUrl) {
                     contentType(ContentType.Application.Json)
                 }
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configureGameMapping()
-            val pagedResponse: PagedResponse<Game> = objectMapper.readValue(jsonResponse, object : TypeReference<PagedResponse<Game>>() {})
-            val game: List<Game> = pagedResponse.content
-            mapOf(game to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a get request to the game endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+            },
+        )
     }
 
     private suspend fun deleteRequest(endpointUrl: String): Int? {

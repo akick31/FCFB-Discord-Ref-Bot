@@ -3,8 +3,10 @@ package com.fcfb.discord.refbot.commands.game
 import com.fcfb.discord.refbot.api.game.GameClient
 import com.fcfb.discord.refbot.api.game.PlayClient
 import com.fcfb.discord.refbot.api.game.ScorebugClient
-import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.handlers.discord.DiscordMessageSender
 import com.fcfb.discord.refbot.handlers.game.GameHandler
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.game.GameUtils
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
@@ -14,19 +16,24 @@ import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 class RollbackCommand(
     private val gameClient: GameClient,
     private val playClient: PlayClient,
-    private val discordMessageHandler: DiscordMessageHandler,
+    private val messageSender: DiscordMessageSender,
     private val scorebugClient: ScorebugClient,
     private val gameHandler: GameHandler,
     private val gameUtils: GameUtils,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "rollback"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "rollback",
+            name,
             "Rollback the last play for the game in this channel",
         )
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is rolling back a play at channel ${interaction.channelId.value}",
         )
@@ -66,7 +73,7 @@ class RollbackCommand(
                 val channel = interaction.channel.asChannel()
                 val scorebug = scorebugClient.getScorebugByGameId(game.gameId)
                 val embedData = gameUtils.getScorebugEmbed(scorebug, game, null)
-                discordMessageHandler.sendMessageFromChannelObject(channel, "", embedData)
+                messageSender.sendMessageFromChannelObject(channel, "", embedData)
             } catch (e: Exception) {
                 response.respond { this.content = "Play rollback failed!" }
                 Logger.error("${interaction.user.username} failed to rollback a play at channel ${interaction.channelId.value}")

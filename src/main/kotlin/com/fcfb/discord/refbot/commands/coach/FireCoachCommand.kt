@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.commands.coach
 
 import com.fcfb.discord.refbot.api.team.TeamClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -9,10 +11,12 @@ import dev.kord.rest.builder.interaction.string
 
 class FireCoachCommand(
     private val teamClient: TeamClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "fire_coach"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "fire_coach",
+            name,
             "Fire a coach for a team",
         ) {
             string("team", "Team") {
@@ -21,7 +25,10 @@ class FireCoachCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         Logger.info("${interaction.user.username} is fire the coach for ${command.options["team"]!!.value}")
         val response = interaction.deferPublicResponse()

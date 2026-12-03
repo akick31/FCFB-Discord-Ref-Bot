@@ -8,6 +8,7 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fcfb.discord.refbot.config.jackson.deserializers.ActualResultDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.CoachPositionDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.DefensivePlaybookDeserializer
+import com.fcfb.discord.refbot.config.jackson.deserializers.GameDayDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.GameModeDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.GameStatusDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.GameTypeDeserializer
@@ -20,11 +21,16 @@ import com.fcfb.discord.refbot.config.jackson.deserializers.ScenarioDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.SubdivisionDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.TVChannelDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.TeamSideDeserializer
+import com.fcfb.discord.refbot.config.jackson.deserializers.TimeSlotDeserializer
 import com.fcfb.discord.refbot.config.jackson.deserializers.UserRoleDeserializer
+import com.fcfb.discord.refbot.config.jackson.deserializers.WeatherConditionDeserializer
+import com.fcfb.discord.refbot.model.enums.game.GameDay
 import com.fcfb.discord.refbot.model.enums.game.GameMode
 import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.game.GameType
 import com.fcfb.discord.refbot.model.enums.game.TVChannel
+import com.fcfb.discord.refbot.model.enums.game.TimeSlot
+import com.fcfb.discord.refbot.model.enums.game.WeatherCondition
 import com.fcfb.discord.refbot.model.enums.play.ActualResult
 import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.PlayType
@@ -44,6 +50,7 @@ class JacksonConfig {
             addDeserializer(ActualResult::class.java, ActualResultDeserializer())
             addDeserializer(CoachPosition::class.java, CoachPositionDeserializer())
             addDeserializer(DefensivePlaybook::class.java, DefensivePlaybookDeserializer())
+            addDeserializer(GameDay::class.java, GameDayDeserializer())
             addDeserializer(GameMode::class.java, GameModeDeserializer())
             addDeserializer(GameStatus::class.java, GameStatusDeserializer())
             addDeserializer(GameType::class.java, GameTypeDeserializer())
@@ -57,6 +64,8 @@ class JacksonConfig {
             addDeserializer(Subdivision::class.java, SubdivisionDeserializer())
             addDeserializer(TeamSide::class.java, TeamSideDeserializer())
             addDeserializer(TVChannel::class.java, TVChannelDeserializer())
+            addDeserializer(TimeSlot::class.java, TimeSlotDeserializer())
+            addDeserializer(WeatherCondition::class.java, WeatherConditionDeserializer())
         }
     }
 

@@ -1,10 +1,10 @@
 package com.fcfb.discord.refbot.utils.game
 
+import com.fcfb.discord.refbot.exception.InvalidCoinTossWinnerException
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.game.GameStatus.END_OF_REGULATION
 import com.fcfb.discord.refbot.model.enums.team.TeamSide
-import com.fcfb.discord.refbot.utils.system.InvalidCoinTossWinnerException
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import dev.kord.core.entity.Message

@@ -1,22 +1,25 @@
 package com.fcfb.discord.refbot.commands.system
 
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 
-class HelpCommand {
-    suspend fun register(client: Kord) {
+class HelpCommand : Command {
+    override val name = "help"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "help",
+            name,
             "Shows help info and commands",
         )
     }
 
-    suspend fun execute(
-        userRole: UserRole,
+    override suspend fun execute(
         interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
     ) {
         Logger.info("${interaction.user.username} is calling the help command")
         val response = interaction.deferEphemeralResponse()

@@ -1,8 +1,10 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.model.enums.game.GameType
 import com.fcfb.discord.refbot.model.enums.team.Subdivision
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -11,10 +13,12 @@ import dev.kord.rest.builder.interaction.string
 
 class StartScrimmageCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "start_scrimmage"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "start_scrimmage",
+            name,
             "Start a scrimmage game",
         ) {
             string("home_team", "Home Team") {
@@ -33,7 +37,10 @@ class StartScrimmageCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         Logger.info(
             "Scrimmage command executed by ${interaction.user.username}\n" +

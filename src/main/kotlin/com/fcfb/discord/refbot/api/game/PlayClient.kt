@@ -1,33 +1,22 @@
 package com.fcfb.discord.refbot.api.game
 
 import com.fasterxml.jackson.core.type.TypeReference
-import com.fcfb.discord.refbot.api.utils.ApiUtils
+import com.fcfb.discord.refbot.api.utils.ApiExecutor
+import com.fcfb.discord.refbot.api.utils.ApiUrlConfig
 import com.fcfb.discord.refbot.api.utils.HttpClientConfig
 import com.fcfb.discord.refbot.config.jackson.JacksonConfig
 import com.fcfb.discord.refbot.model.domain.Play
 import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.RunoffType
-import com.fcfb.discord.refbot.utils.system.Logger
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
-import io.ktor.client.statement.bodyAsText
-import java.util.Properties
 
 class PlayClient(
-    private val apiUtils: ApiUtils,
+    private val apiExecutor: ApiExecutor,
 ) {
-    private val baseUrl: String
+    private val baseUrl = ApiUrlConfig.loadBaseUrl()
     private val httpClient = HttpClientConfig.client
-
-    init {
-        val stream =
-            this::class.java.classLoader.getResourceAsStream("application.properties")
-                ?: throw RuntimeException("application.properties file not found")
-        val properties = Properties()
-        properties.load(stream)
-        baseUrl = properties.getProperty("api.url")
-    }
 
     internal suspend fun rollbackPlay(gameId: Int): Map<Play?, String?> {
         val endpointUrl = "$baseUrl/play/rollback?gameId=$gameId"
@@ -102,59 +91,38 @@ class PlayClient(
     }
 
     private suspend fun postRequest(endpointUrl: String): Map<Play?, String?> {
-        return try {
-            val response = httpClient.post(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configurePlayMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Play::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a post request to the play endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a post request to the play endpoint",
+            { jsonResponse ->
+                JacksonConfig().configurePlayMapping().readValue(jsonResponse, Play::class.java)
+            },
+            { client -> client.post(endpointUrl) },
+        )
     }
 
     private suspend fun putRequest(endpointUrl: String): Map<Play?, String?> {
-        return try {
-            val response = httpClient.put(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configurePlayMapping()
-            mapOf(objectMapper.readValue(jsonResponse, Play::class.java) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a put request to the play endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a put request to the play endpoint",
+            { jsonResponse ->
+                JacksonConfig().configurePlayMapping().readValue(jsonResponse, Play::class.java)
+            },
+            { client -> client.put(endpointUrl) },
+        )
     }
 
     private suspend fun <T : Any> getRequest(
         endpointUrl: String,
         typeRef: TypeReference<T>,
     ): Map<T?, String?> {
-        return try {
-            val response = httpClient.get(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            val objectMapper = JacksonConfig().configurePlayMapping()
-            mapOf(objectMapper.readValue(jsonResponse, typeRef) to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a get request to the play endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a get request to the play endpoint",
+            { jsonResponse ->
+                JacksonConfig().configurePlayMapping().readValue(jsonResponse, typeRef)
+            },
+            { client -> client.get(endpointUrl) },
+        )
     }
 }

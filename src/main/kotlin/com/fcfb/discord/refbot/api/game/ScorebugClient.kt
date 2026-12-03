@@ -1,25 +1,16 @@
 package com.fcfb.discord.refbot.api.game
 
+import com.fcfb.discord.refbot.api.utils.ApiUrlConfig
 import com.fcfb.discord.refbot.api.utils.HttpClientConfig
 import com.fcfb.discord.refbot.utils.system.Logger
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.core.readBytes
-import java.util.Properties
 
 class ScorebugClient {
-    private val baseUrl: String
+    private val baseUrl = ApiUrlConfig.loadBaseUrl()
     private val httpClient = HttpClientConfig.client
-
-    init {
-        val stream =
-            this::class.java.classLoader.getResourceAsStream("application.properties")
-                ?: throw RuntimeException("application.properties file not found")
-        val properties = Properties()
-        properties.load(stream)
-        baseUrl = properties.getProperty("api.url")
-    }
 
     internal suspend fun getScorebugByGameId(gameId: Int): ByteArray? {
         val endpointUrl = "$baseUrl/scorebug?gameId=$gameId"

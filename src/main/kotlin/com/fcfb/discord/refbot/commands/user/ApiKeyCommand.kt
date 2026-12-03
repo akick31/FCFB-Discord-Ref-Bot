@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.commands.user
 
 import com.fcfb.discord.refbot.api.user.FCFBUserClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -8,15 +10,20 @@ import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 
 class ApiKeyCommand(
     private val fcfbUserClient: FCFBUserClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "api_key"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "api_key",
+            name,
             "Generate a personal FCFB API key (only you can see the response)",
         )
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val response = interaction.deferEphemeralResponse()
         val discordId = interaction.user.id.value.toString()
 

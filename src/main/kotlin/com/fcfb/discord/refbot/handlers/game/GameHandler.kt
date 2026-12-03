@@ -2,8 +2,11 @@ package com.fcfb.discord.refbot.handlers.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
 import com.fcfb.discord.refbot.api.game.PlayClient
+import com.fcfb.discord.refbot.exception.OffensiveNumberRequestFailedException
 import com.fcfb.discord.refbot.handlers.discord.CloseGameAlertHandler
+import com.fcfb.discord.refbot.handlers.discord.CoinTossMessageHandler
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
+import com.fcfb.discord.refbot.handlers.discord.DiscordMessageSender
 import com.fcfb.discord.refbot.handlers.discord.PlayAnimationHandler
 import com.fcfb.discord.refbot.handlers.discord.RedZoneChannelHandler
 import com.fcfb.discord.refbot.handlers.discord.TextChannelThreadHandler
@@ -17,7 +20,6 @@ import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.PlayType
 import com.fcfb.discord.refbot.model.enums.play.Scenario
 import com.fcfb.discord.refbot.utils.game.GameUtils
-import com.fcfb.discord.refbot.utils.system.OffensiveNumberRequestFailedException
 import dev.kord.core.Kord
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.User
@@ -27,6 +29,7 @@ import org.slf4j.MDC
 
 class GameHandler(
     private val discordMessageHandler: DiscordMessageHandler,
+    private val coinTossMessageHandler: CoinTossMessageHandler,
     private val textChannelThreadHandler: TextChannelThreadHandler,
     private val gameClient: GameClient,
     private val playClient: PlayClient,
@@ -36,6 +39,7 @@ class GameHandler(
     private val redZoneChannelHandler: RedZoneChannelHandler,
     private val playAnimationHandler: PlayAnimationHandler,
     private val errorHandler: ErrorHandler,
+    private val messageSender: DiscordMessageSender,
 ) {
     suspend fun handleGameLogic(
         client: Kord,
@@ -48,7 +52,8 @@ class GameHandler(
         try {
             withContext(MDCContext()) {
                 if (game.gameStatus == GameStatus.FINAL) {
-                    return@withContext discordMessageHandler.sendErrorMessage(message, Error.GAME_OVER)
+                    messageSender.sendMessageFromMessageObject(message, Error.GAME_OVER.message, null)
+                    return@withContext
                 }
 
                 when {
@@ -183,7 +188,7 @@ class GameHandler(
                 endGame(client, updatedGame, message)
             }
             GameStatus.END_OF_REGULATION -> {
-                discordMessageHandler.sendOvertimeCoinTossRequest(
+                coinTossMessageHandler.sendOvertimeCoinTossRequest(
                     client,
                     updatedGame,
                     message,
@@ -257,8 +262,12 @@ class GameHandler(
                 message,
             )
         } catch (e: OffensiveNumberRequestFailedException) {
-            // Already logged, both teams notified, and delay of game timer reset in sendRequestForOffensiveNumber.
+            ignoreAlreadyRecoveredOffensiveRequestFailure(e)
         }
+    }
+
+    /** Failure is already recovered by DiscordMessageHandler.recoverFromOffensiveNumberRequestFailure before it throws. */
+    private fun ignoreAlreadyRecoveredOffensiveRequestFailure(e: OffensiveNumberRequestFailedException) {
     }
 
     private suspend fun handleCoinToss(
@@ -278,7 +287,7 @@ class GameHandler(
         }
         val updatedGame = response.keys.firstOrNull() ?: return errorHandler.invalidCoinToss(message)
 
-        discordMessageHandler.sendCoinTossOutcomeMessage(client, updatedGame, message)
+        coinTossMessageHandler.sendCoinTossOutcomeMessage(client, updatedGame, message)
     }
 
     private suspend fun handleCoinTossChoice(
@@ -303,7 +312,7 @@ class GameHandler(
         }
         val updatedGame = response.keys.firstOrNull() ?: return errorHandler.invalidCoinTossChoice(message)
 
-        discordMessageHandler.sendCoinTossChoiceMessage(client, updatedGame, message)
+        coinTossMessageHandler.sendCoinTossChoiceMessage(client, updatedGame, message)
     }
 
     private suspend fun handleOvertimeCoinTossChoice(
@@ -329,7 +338,7 @@ class GameHandler(
         }
         val updatedGame = response.keys.firstOrNull() ?: return errorHandler.invalidCoinTossChoice(message)
 
-        discordMessageHandler.sendOvertimeCoinTossChoiceMessage(client, updatedGame, message)
+        coinTossMessageHandler.sendOvertimeCoinTossChoiceMessage(client, updatedGame, message)
     }
 
     suspend fun reopenGame(

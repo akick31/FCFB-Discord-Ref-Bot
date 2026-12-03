@@ -1,7 +1,7 @@
 package com.fcfb.discord.refbot.config.server
 
-import com.fcfb.discord.refbot.handlers.api.GameFinalizationRollbackRequest
-import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
+import com.fcfb.discord.refbot.handlers.api.GameFinalizationRollbackHandler
+import com.fcfb.discord.refbot.handlers.discord.CommissionerNotificationHandler
 import com.fcfb.discord.refbot.utils.system.DiscordReadinessState
 import com.fcfb.discord.refbot.utils.system.Properties
 import dev.kord.core.Kord
@@ -26,10 +26,10 @@ import kotlin.test.assertEquals
 
 class GameFinalizationRollbackRouteTest {
     private val client = mockk<Kord>()
-    private val messages = mockk<DiscordMessageHandler>()
+    private val messages = mockk<CommissionerNotificationHandler>()
     private val readiness = mockk<DiscordReadinessState>()
     private val config =
-        KtorServerConfig(messages, mockk(), mockk(), mockk(), mockk(), readiness, GameFinalizationRollbackRequest(messages))
+        KtorServerConfig(messages, mockk(), mockk(), mockk(), mockk(), readiness, GameFinalizationRollbackHandler(messages))
     private val server = embeddedServer(Netty, port = 0) { config.run { configureServer(client, null, null) } }
     private lateinit var url: URI
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()

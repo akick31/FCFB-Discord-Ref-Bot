@@ -3,11 +3,14 @@ package com.fcfb.discord.refbot.model.domain
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.PropertyNamingStrategies
 import com.fasterxml.jackson.databind.annotation.JsonNaming
+import com.fcfb.discord.refbot.model.enums.game.GameDay
 import com.fcfb.discord.refbot.model.enums.game.GameMode
 import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.game.GameType
 import com.fcfb.discord.refbot.model.enums.game.GameWarning
 import com.fcfb.discord.refbot.model.enums.game.TVChannel
+import com.fcfb.discord.refbot.model.enums.game.TimeSlot
+import com.fcfb.discord.refbot.model.enums.game.WeatherCondition
 import com.fcfb.discord.refbot.model.enums.gameflow.CoinTossChoice
 import com.fcfb.discord.refbot.model.enums.gameflow.OvertimeCoinTossChoice
 import com.fcfb.discord.refbot.model.enums.play.PlayType
@@ -39,6 +42,12 @@ data class Game(
     @JsonProperty("down") val down: Int,
     @JsonProperty("yards_to_go") val yardsToGo: Int,
     @JsonProperty("tv_channel") val tvChannel: TVChannel?,
+    @JsonProperty("game_day") val gameDay: GameDay?,
+    @JsonProperty("time_slot") val timeSlot: TimeSlot?,
+    @JsonProperty("weather_condition") val weatherCondition: WeatherCondition?,
+    @JsonProperty("temperature_f") val temperatureF: Int?,
+    @JsonProperty("wind_mph") val windMph: Int?,
+    @JsonProperty("weather_overridden") val weatherOverridden: Boolean = false,
     @JsonProperty("start_time") val startTime: String?,
     @JsonProperty("location") val location: String?,
     @JsonProperty("neutral_site") val neutralSite: Boolean = false,

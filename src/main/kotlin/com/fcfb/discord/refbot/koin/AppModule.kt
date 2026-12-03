@@ -10,6 +10,7 @@ import com.fcfb.discord.refbot.api.game.ScorebugClient
 import com.fcfb.discord.refbot.api.team.ConferenceClient
 import com.fcfb.discord.refbot.api.team.TeamClient
 import com.fcfb.discord.refbot.api.user.FCFBUserClient
+import com.fcfb.discord.refbot.api.utils.ApiExecutor
 import com.fcfb.discord.refbot.api.utils.ApiUtils
 import com.fcfb.discord.refbot.commands.coach.FireCoachCommand
 import com.fcfb.discord.refbot.commands.coach.GetTeamCoachesCommand
@@ -32,6 +33,7 @@ import com.fcfb.discord.refbot.commands.game.StartGameCommand
 import com.fcfb.discord.refbot.commands.game.StartScrimmageCommand
 import com.fcfb.discord.refbot.commands.game.StartWeekCommand
 import com.fcfb.discord.refbot.commands.game.WinProbabilityCommand
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.commands.infrastructure.CommandRegistry
 import com.fcfb.discord.refbot.commands.system.DogReportCommand
 import com.fcfb.discord.refbot.commands.system.HelpCommand
@@ -39,11 +41,13 @@ import com.fcfb.discord.refbot.commands.user.ApiKeyCommand
 import com.fcfb.discord.refbot.commands.user.GetRoleCommand
 import com.fcfb.discord.refbot.commands.user.PingCommand
 import com.fcfb.discord.refbot.config.server.KtorServerConfig
-import com.fcfb.discord.refbot.handlers.api.DelayOfGameRequest
-import com.fcfb.discord.refbot.handlers.api.GameFinalizationRollbackRequest
-import com.fcfb.discord.refbot.handlers.api.GameModeRequest
-import com.fcfb.discord.refbot.handlers.api.StartGameRequest
+import com.fcfb.discord.refbot.handlers.api.DelayOfGameHandler
+import com.fcfb.discord.refbot.handlers.api.GameFinalizationRollbackHandler
+import com.fcfb.discord.refbot.handlers.api.GameModeHandler
+import com.fcfb.discord.refbot.handlers.api.StartGameHandler
 import com.fcfb.discord.refbot.handlers.discord.CloseGameAlertHandler
+import com.fcfb.discord.refbot.handlers.discord.CoinTossMessageHandler
+import com.fcfb.discord.refbot.handlers.discord.CommissionerNotificationHandler
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageSender
 import com.fcfb.discord.refbot.handlers.discord.GameMessageContentBuilder
@@ -64,80 +68,79 @@ import com.fcfb.discord.refbot.utils.system.DiscordReadinessState
 import com.fcfb.discord.refbot.utils.system.Properties
 import com.fcfb.discord.refbot.utils.system.SystemUtils
 import dev.kord.common.annotation.KordPreview
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 @OptIn(KordPreview::class)
 val appModule =
     module {
-        single { ApiUtils() }
-        single { ScorebugClient() }
-        single { PlayAnimationClient() }
-        single { FileHandler() }
-        single { HelpCommand() }
-        single { HealthChecks() }
-        single { Properties() }
-        single { SystemUtils() }
-        single { DiscordReadinessState() }
+        singleOf(::ApiUtils)
+        singleOf(::ApiExecutor)
+        singleOf(::ScorebugClient)
+        singleOf(::PlayAnimationClient)
+        singleOf(::FileHandler)
+        singleOf(::HelpCommand) bind Command::class
+        singleOf(::HealthChecks)
+        singleOf(::Properties)
+        singleOf(::SystemUtils)
+        singleOf(::DiscordReadinessState)
         single { get<Properties>().getDiscordProperties() }
 
-        single { ChartClient() }
-        single { GameClient(get()) }
-        single { GameWriteupClient(get()) }
-        single { PlayClient(get()) }
-        single { TeamClient(get()) }
-        single { ConferenceClient(get()) }
-        single { FCFBUserClient(get()) }
-        single { ErrorHandler(get()) }
-        single { TextChannelThreadHandler(get(), get(), get(), get()) }
-        single { GameParsingUtils() }
-        single { GameStateUtils() }
-        single { GameDescriptionUtils(get(), get()) }
-        single { GameUtils(get(), get(), get()) }
-        single { StartGameRequest(get(), get()) }
-        single { KtorServerConfig(get(), get(), get(), get(), get(), get(), get()) }
-        single { GameHandler(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-        single { DelayOfGameRequest(get(), get(), get(), get(), get()) }
-        single { GameModeRequest(get(), get()) }
-        single { GameFinalizationRollbackRequest(get()) }
-        single { RedZoneChannelHandler(get(), get(), get()) }
-        single { PlayAnimationHandler(get()) }
-        single { CloseGameAlertHandler(get(), get(), get()) }
-        single { UpsetAlertHandler(get(), get(), get(), get()) }
-        single { DeleteGameCommand(get()) }
-        single { RestartGameCommand(get()) }
-        single { EndGameCommand(get(), get(), get()) }
-        single { EndAllGamesCommand(get(), get(), get()) }
-        single { FireCoachCommand(get()) }
-        single { GameInfoCommand(get()) }
-        single { HireCoachCommand(get()) }
-        single { HireInterimCoachCommand(get()) }
-        single { MessageAllGamesCommand(get(), get()) }
-        single { PingCommand(get(), get(), get()) }
-        single { DogReportCommand(get()) }
-        single { StartGameCommand(get()) }
-        single { StartScrimmageCommand(get()) }
-        single { StartWeekCommand(get()) }
-        single { RetryWeekCommand(get()) }
-        single { SubCoachCommand(get(), get(), get()) }
-        single { GetRoleCommand(get()) }
-        single { GetTeamCoachesCommand(get()) }
-        single { RollbackCommand(get(), get(), get(), get(), get(), get()) }
-        single { ReopenGameCommand(get(), get()) }
-        single { ScoreChartCommand(get(), get(), get(), get()) }
-        single { WinProbabilityCommand(get(), get(), get(), get()) }
-        single { PreviousPlayCommand(get(), get(), get(), get()) }
-        single { HighlightCommand(get(), get(), get()) }
-        single { ApiKeyCommand(get()) }
-        single {
-            CommandRegistry(
-                get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-                get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-                get(), get(), get(),
-            )
-        }
-        single { FCFBDiscordRefBot(get(), get(), get(), get(), get()) }
-        single { DiscordMessageSender(get()) }
-        single { GameMessageContentBuilder(get(), get(), get(), get(), get()) }
-        single { GameScorePoster(get(), get(), get(), get(), get()) }
-        single { DiscordMessageHandler(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        singleOf(::ChartClient)
+        singleOf(::GameClient)
+        singleOf(::GameWriteupClient)
+        singleOf(::PlayClient)
+        singleOf(::TeamClient)
+        singleOf(::ConferenceClient)
+        singleOf(::FCFBUserClient)
+        singleOf(::ErrorHandler)
+        singleOf(::TextChannelThreadHandler)
+        singleOf(::GameParsingUtils)
+        singleOf(::GameStateUtils)
+        singleOf(::GameDescriptionUtils)
+        singleOf(::GameUtils)
+        singleOf(::StartGameHandler)
+        singleOf(::KtorServerConfig)
+        singleOf(::GameHandler)
+        singleOf(::DelayOfGameHandler)
+        singleOf(::GameModeHandler)
+        singleOf(::GameFinalizationRollbackHandler)
+        singleOf(::RedZoneChannelHandler)
+        singleOf(::PlayAnimationHandler)
+        singleOf(::CloseGameAlertHandler)
+        singleOf(::UpsetAlertHandler)
+        singleOf(::DeleteGameCommand) bind Command::class
+        singleOf(::RestartGameCommand) bind Command::class
+        singleOf(::EndGameCommand) bind Command::class
+        singleOf(::EndAllGamesCommand) bind Command::class
+        singleOf(::FireCoachCommand) bind Command::class
+        singleOf(::GameInfoCommand) bind Command::class
+        singleOf(::HireCoachCommand) bind Command::class
+        singleOf(::HireInterimCoachCommand) bind Command::class
+        singleOf(::MessageAllGamesCommand) bind Command::class
+        singleOf(::PingCommand) bind Command::class
+        singleOf(::DogReportCommand) bind Command::class
+        singleOf(::StartGameCommand) bind Command::class
+        singleOf(::StartScrimmageCommand) bind Command::class
+        singleOf(::StartWeekCommand) bind Command::class
+        singleOf(::RetryWeekCommand) bind Command::class
+        singleOf(::SubCoachCommand) bind Command::class
+        singleOf(::GetRoleCommand) bind Command::class
+        singleOf(::GetTeamCoachesCommand) bind Command::class
+        singleOf(::RollbackCommand) bind Command::class
+        singleOf(::ReopenGameCommand) bind Command::class
+        singleOf(::ScoreChartCommand) bind Command::class
+        singleOf(::WinProbabilityCommand) bind Command::class
+        singleOf(::PreviousPlayCommand) bind Command::class
+        singleOf(::HighlightCommand) bind Command::class
+        singleOf(::ApiKeyCommand) bind Command::class
+        singleOf(::CommandRegistry)
+        singleOf(::FCFBDiscordRefBot)
+        singleOf(::DiscordMessageSender)
+        singleOf(::GameMessageContentBuilder)
+        singleOf(::GameScorePoster)
+        singleOf(::DiscordMessageHandler)
+        singleOf(::CommissionerNotificationHandler)
+        singleOf(::CoinTossMessageHandler)
     }

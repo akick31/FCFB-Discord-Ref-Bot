@@ -1,6 +1,9 @@
 package com.fcfb.discord.refbot.handlers.api
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.exception.MissingPlatformIdException
+import com.fcfb.discord.refbot.handlers.discord.CoinTossMessageHandler
+import com.fcfb.discord.refbot.handlers.discord.CommissionerNotificationHandler
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
 import com.fcfb.discord.refbot.handlers.game.GameHandler
 import com.fcfb.discord.refbot.model.domain.Game
@@ -8,15 +11,16 @@ import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.play.Scenario
 import com.fcfb.discord.refbot.utils.game.GameStateUtils
 import com.fcfb.discord.refbot.utils.system.Logger
-import com.fcfb.discord.refbot.utils.system.MissingPlatformIdException
 import com.fcfb.discord.refbot.utils.system.SystemUtils
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.channel.thread.TextChannelThread
 
-class DelayOfGameRequest(
+class DelayOfGameHandler(
     private val discordMessageHandler: DiscordMessageHandler,
+    private val coinTossMessageHandler: CoinTossMessageHandler,
+    private val commissionerNotificationHandler: CommissionerNotificationHandler,
     private val gameHandler: GameHandler,
     private val systemUtils: SystemUtils,
     private val gameClient: GameClient,
@@ -79,7 +83,7 @@ class DelayOfGameRequest(
         notification: Message,
     ) {
         if (gameStateUtils.isPreGameAfterCoinToss(game)) {
-            discordMessageHandler.sendCoinTossOutcomeMessage(client, game, notification)
+            coinTossMessageHandler.sendCoinTossOutcomeMessage(client, game, notification)
         } else {
             val coinTossRequest =
                 systemUtils.retry {
@@ -158,7 +162,7 @@ class DelayOfGameRequest(
         e: Exception,
     ) {
         try {
-            discordMessageHandler.sendNotificationToCommissioners(
+            commissionerNotificationHandler.sendNotificationToCommissioners(
                 client,
                 "Game ${game.gameId}: failed to post $postDescription after retrying. Error: ${e.message}",
             )

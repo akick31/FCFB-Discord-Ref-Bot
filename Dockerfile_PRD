@@ -1,5 +1,10 @@
 # Use a lightweight JDK 17 image
+FROM amazoncorretto:17.0.21-al2023 AS corretto
+RUN cp -aL "$(readlink -f /usr/lib/jvm/java-17-amazon-corretto)" /opt/corretto
 FROM eclipse-temurin:17-jdk-jammy
+# Java4Shell (CVE-2026-114938): run Corretto 17.0.21.1.2 on the Ubuntu base kept for apt packages
+RUN rm -rf /opt/java/openjdk
+COPY --from=corretto /opt/corretto /opt/java/openjdk
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
@@ -13,4 +18,4 @@ COPY ./build/libs/*.jar app.jar
 EXPOSE 1211
 
 # Run the Kotlin Spring Boot application
-ENTRYPOINT ["java", "-Xmx768m", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:-UseBASE64Intrinsics", "-Xmx768m", "-jar", "app.jar"]

@@ -1,7 +1,9 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -11,10 +13,12 @@ import dev.kord.rest.builder.interaction.string
 class MessageAllGamesCommand(
     private val gameClient: GameClient,
     private val discordMessageHandler: DiscordMessageHandler,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "message_all_games"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "message_all_games",
+            name,
             "Message all ongoing games",
         ) {
             string("message", "Message") {
@@ -23,7 +27,10 @@ class MessageAllGamesCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is messaging all games",
         )

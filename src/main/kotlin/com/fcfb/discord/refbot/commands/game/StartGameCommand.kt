@@ -1,9 +1,11 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.model.enums.game.GameType
 import com.fcfb.discord.refbot.model.enums.game.TVChannel
 import com.fcfb.discord.refbot.model.enums.team.Subdivision
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -12,10 +14,12 @@ import dev.kord.rest.builder.interaction.string
 
 class StartGameCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "start_game"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "start_game",
+            name,
             "Start a new game",
         ) {
             string("subdivision", "Subdivision") {
@@ -71,7 +75,10 @@ class StartGameCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         Logger.info(
             "${interaction.user.username} is starting a game between ${command.options["home_team"]!!.value}" +

@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.utils.polling
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.model.dto.PollingConfig
+import com.fcfb.discord.refbot.model.dto.PollingResult
 import com.fcfb.discord.refbot.utils.formatting.ProgressBarUtils
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.behavior.interaction.response.DeferredPublicMessageInteractionResponseBehavior
@@ -13,22 +15,6 @@ object GameWeekPollingUtils {
     private const val DISCORD_TOKEN_LIFETIME_MS = 15 * 60 * 1000L
 
     fun getTimeoutMinutes(): Int = (MAX_POLL_ATTEMPTS * POLL_INTERVAL_MS / 1000 / 60).toInt()
-
-    data class PollingResult(
-        val jobCompleted: Boolean,
-        val finalStatus: String?,
-        val totalGames: Int,
-        val startedGames: Int,
-        val failedGames: Int,
-        val currentIndex: Int,
-    )
-
-    data class PollingConfig(
-        val jobId: String,
-        val title: String,
-        val onComplete: (PollingResult) -> String,
-        val onTimeout: (String) -> String,
-    )
 
     fun interruptedJobMessage(result: PollingResult): String? {
         val unfinished = result.totalGames - result.startedGames - result.failedGames

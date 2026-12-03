@@ -199,8 +199,17 @@ class RedZoneChannelHandler(
                     return null
                 }
             }
+        return sendRedZoneMessageWithFreshAnimation(client, game, messageContent, playMessage, play)
+    }
+
+    private suspend fun sendRedZoneMessageWithFreshAnimation(
+        client: Kord,
+        game: Game,
+        messageContent: String,
+        playMessage: Message?,
+        play: Play,
+    ): Message {
         val redZoneChannel = client.getChannel(Snowflake(properties.getDiscordProperties().redzoneChannelId)) as MessageChannel
-        // A fresh download: the play outcome message deletes its own copy once it has been sent.
         val animationPath = playAnimationHandler.downloadPlayAnimation(play)
         return discordMessageHandler.sendRedZoneMessage(game, redZoneChannel, messageContent, playMessage, animationPath)
     }

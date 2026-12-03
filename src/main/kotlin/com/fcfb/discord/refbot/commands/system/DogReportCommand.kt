@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.commands.system
 
 import com.fcfb.discord.refbot.api.game.PlayClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -20,7 +22,9 @@ import javax.imageio.ImageIO
 
 class DogReportCommand(
     private val playClient: PlayClient,
-) {
+) : Command {
+    override val name = COMMAND_NAME
+
     companion object {
         const val COMMAND_NAME = "generate_dog_report"
         const val COMMAND_DESCRIPTION = "Generate a Delay of Game report grouped by team for a given week"
@@ -32,9 +36,9 @@ class DogReportCommand(
         const val WEEK_DESCRIPTION = "Week number"
     }
 
-    suspend fun register(client: Kord) {
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            COMMAND_NAME,
+            name,
             COMMAND_DESCRIPTION,
         ) {
             integer(SEASON_OPTION, SEASON_DESCRIPTION) {
@@ -46,7 +50,10 @@ class DogReportCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val season = interaction.command.integers[SEASON_OPTION]!!.toInt()
         val week = interaction.command.integers[WEEK_OPTION]!!.toInt()
 

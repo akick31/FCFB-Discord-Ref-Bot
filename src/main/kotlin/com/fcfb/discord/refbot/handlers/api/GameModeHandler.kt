@@ -1,18 +1,18 @@
 package com.fcfb.discord.refbot.handlers.api
 
+import com.fcfb.discord.refbot.exception.MissingPlatformIdException
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.enums.game.GameMode
 import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.play.Scenario
 import com.fcfb.discord.refbot.utils.system.Logger
-import com.fcfb.discord.refbot.utils.system.MissingPlatformIdException
 import com.fcfb.discord.refbot.utils.system.SystemUtils
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import dev.kord.core.entity.channel.thread.TextChannelThread
 
-class GameModeRequest(
+class GameModeHandler(
     private val discordMessageHandler: DiscordMessageHandler,
     private val systemUtils: SystemUtils,
 ) {

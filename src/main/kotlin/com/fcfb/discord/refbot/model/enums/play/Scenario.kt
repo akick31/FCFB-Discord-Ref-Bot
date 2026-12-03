@@ -114,4 +114,5 @@ enum class Scenario(val description: String) {
     CHEW_MODE_DISABLED("CHEW MODE DISABLED"),
     GAME_OVER("GAME OVER"),
     END_OF_HALF("END OF HALF"),
+    END_OF_GAME("END OF GAME"),
 }

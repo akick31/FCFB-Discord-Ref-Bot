@@ -7,6 +7,7 @@ import com.fcfb.discord.refbot.model.domain.Play
 import com.fcfb.discord.refbot.model.domain.Team
 import com.fcfb.discord.refbot.model.enums.game.GameStatus
 import com.fcfb.discord.refbot.model.enums.game.GameType
+import com.fcfb.discord.refbot.model.enums.game.WeatherCondition
 import com.fcfb.discord.refbot.model.enums.play.ActualResult
 import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.PlayType
@@ -190,21 +191,62 @@ class GameDescriptionUtils(
         }
     }
 
+    fun formatGameTitle(
+        homeTeam: String,
+        awayTeam: String,
+        titleSuffix: String?,
+    ): String {
+        return if (titleSuffix != null) "$homeTeam vs $awayTeam | $titleSuffix" else "$homeTeam vs $awayTeam"
+    }
+
+    fun formatKickoff(game: Game): String? {
+        val parts =
+            buildList {
+                game.gameDay?.let { add(it.description) }
+                game.timeSlot?.let { add(it.kickoffTimeEt) }
+            }
+        if (parts.isEmpty()) {
+            return null
+        }
+        return "**Kickoff**: ${parts.joinToString(", ")}"
+    }
+
+    fun formatWeather(game: Game): String? {
+        val condition = game.weatherCondition ?: return null
+        if (condition == WeatherCondition.INDOOR) {
+            return "**Weather**: ${condition.description}"
+        }
+        val parts =
+            buildList {
+                add(condition.description)
+                game.temperatureF?.let { add("$it°F") }
+                game.windMph?.let { add("wind $it mph") }
+            }
+        return "**Weather**: ${parts.joinToString(", ")}"
+    }
+
     suspend fun getGameEmbedTitle(game: Game): String {
         return when {
             game.gameType == GameType.BOWL && game.postseasonGameName?.isNotBlank() == true -> {
-                "${game.homeTeam} vs ${game.awayTeam} | ${game.postseasonGameName}"
+                formatGameTitle(game.homeTeam, game.awayTeam, game.postseasonGameName)
             }
             game.gameType == GameType.CONFERENCE_CHAMPIONSHIP -> {
                 val conferenceName = getConferenceName(game.homeTeam)
-                if (conferenceName != null) {
-                    "${game.homeTeam} vs ${game.awayTeam} | $conferenceName Championship"
-                } else {
-                    "${game.homeTeam} vs ${game.awayTeam} | Conference Championship"
-                }
+                formatGameTitle(game.homeTeam, game.awayTeam, "${conferenceName ?: "Conference"} Championship")
             }
             else -> {
-                "${game.homeTeam} vs ${game.awayTeam}"
+                formatGameTitle(game.homeTeam, game.awayTeam, null)
+            }
+        }
+    }
+
+    private fun ensureImagesDirectory() {
+        val imagesDir = File("images")
+        if (!imagesDir.exists()) {
+            if (imagesDir.mkdirs()) {
+                Logger.info("Created images directory: ${imagesDir.absolutePath}")
+            } else {
+                Logger.info("Failed to create images directory.")
             }
         }
     }
@@ -222,14 +264,7 @@ class GameDescriptionUtils(
             scorebug.let {
                 val file = File("images/${game.gameId}_scorebug.png")
                 try {
-                    val imagesDir = File("images")
-                    if (!imagesDir.exists()) {
-                        if (imagesDir.mkdirs()) {
-                            Logger.info("Created images directory: ${imagesDir.absolutePath}")
-                        } else {
-                            Logger.info("Failed to create images directory.")
-                        }
-                    }
+                    ensureImagesDirectory()
                     Files.write(file.toPath(), it, StandardOpenOption.CREATE)
                 } catch (e: Exception) {
                     Logger.error("Failed to write scorebug image: ${e.stackTraceToString()}")
@@ -305,14 +340,7 @@ class GameDescriptionUtils(
         val fileName = "images/${gameId}_$chartType.png"
         val file = File(fileName)
         return try {
-            val imagesDir = File("images")
-            if (!imagesDir.exists()) {
-                if (imagesDir.mkdirs()) {
-                    Logger.info("Created images directory: ${imagesDir.absolutePath}")
-                } else {
-                    Logger.info("Failed to create images directory.")
-                }
-            }
+            ensureImagesDirectory()
             Files.write(file.toPath(), chartData, StandardOpenOption.CREATE)
             file.path
         } catch (e: Exception) {
@@ -366,15 +394,21 @@ class GameDescriptionUtils(
         }
     }
 
+    fun formatFooterText(
+        gameId: Int,
+        homeTeamAbbreviation: String?,
+        spread: Double?,
+    ): String {
+        return if (homeTeamAbbreviation != null && spread != null) {
+            "Game ID: $gameId | Spread: $homeTeamAbbreviation ${if (spread > 0) "+" else ""}$spread"
+        } else {
+            "Game ID: $gameId"
+        }
+    }
+
     suspend fun getFormattedFooterText(game: Game): String {
         val homeTeamAbbreviation = getTeamAbbreviation(game.homeTeam)
-        val spread = game.homeVegasSpread
-
-        return if (homeTeamAbbreviation != null && spread != null) {
-            "Game ID: ${game.gameId} | Spread: $homeTeamAbbreviation ${if (spread > 0) "+" else ""}$spread"
-        } else {
-            "Game ID: ${game.gameId}"
-        }
+        return formatFooterText(game.gameId, homeTeamAbbreviation, game.homeVegasSpread)
     }
 
     fun joinMentions(userList: List<User?>) = userList.filterNotNull().joinToString(" ") { it.mention }

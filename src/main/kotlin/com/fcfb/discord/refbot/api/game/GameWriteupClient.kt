@@ -1,28 +1,17 @@
 package com.fcfb.discord.refbot.api.game
 
-import com.fcfb.discord.refbot.api.utils.ApiUtils
+import com.fcfb.discord.refbot.api.utils.ApiExecutor
+import com.fcfb.discord.refbot.api.utils.ApiUrlConfig
 import com.fcfb.discord.refbot.api.utils.HttpClientConfig
 import com.fcfb.discord.refbot.model.enums.play.PlayCall
 import com.fcfb.discord.refbot.model.enums.play.Scenario
-import com.fcfb.discord.refbot.utils.system.Logger
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
-import java.util.Properties
 
 class GameWriteupClient(
-    private val apiUtils: ApiUtils,
+    private val apiExecutor: ApiExecutor,
 ) {
-    private val baseUrl: String
+    private val baseUrl = ApiUrlConfig.loadBaseUrl()
     private val httpClient = HttpClientConfig.client
-
-    init {
-        val stream =
-            this::class.java.classLoader.getResourceAsStream("application.properties")
-                ?: throw RuntimeException("application.properties file not found")
-        val properties = Properties()
-        properties.load(stream)
-        baseUrl = properties.getProperty("api.url")
-    }
 
     internal suspend fun getGameMessageByScenario(
         scenario: Scenario,
@@ -39,19 +28,11 @@ class GameWriteupClient(
     }
 
     private suspend fun getRequest(endpointUrl: String): Map<String?, String?> {
-        return try {
-            val response = httpClient.get(endpointUrl)
-            val jsonResponse = response.bodyAsText()
-            apiUtils.errorFrom(response, jsonResponse)?.let { return mapOf(null to it) }
-            mapOf(jsonResponse to null)
-        } catch (e: Exception) {
-            Logger.error(e.message ?: "Unknown error occurred while making a get request to the game writeup endpoint")
-            if (e.message?.contains("Connection refused") == true) {
-                Logger.error("Connection refused. Is the API running?")
-                mapOf(null to "Connection refused. Arceus API is likely not running.")
-            } else {
-                mapOf(null to e.message)
-            }
-        }
+        return apiExecutor.execute(
+            httpClient,
+            "Unknown error occurred while making a get request to the game writeup endpoint",
+            { jsonResponse -> jsonResponse },
+            { client -> client.get(endpointUrl) },
+        )
     }
 }

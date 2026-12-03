@@ -1,5 +1,6 @@
 package com.fcfb.discord.refbot.api.game
 
+import com.fcfb.discord.refbot.api.utils.ApiExecutor
 import com.fcfb.discord.refbot.api.utils.ApiUtils
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
@@ -34,7 +35,7 @@ class GameClientStatusTest {
             exchange.close()
         }
         server.start()
-        client = GameClient(ApiUtils(), httpClient, "http://127.0.0.1:${server.address.port}/api/v1/arceus")
+        client = GameClient(ApiExecutor(ApiUtils()), httpClient, "http://127.0.0.1:${server.address.port}/api/v1/arceus")
     }
 
     @AfterTest

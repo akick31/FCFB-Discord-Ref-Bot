@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 
-class StartGameRequest(
+class StartGameHandler(
     private val textChannelThreadHandler: TextChannelThreadHandler,
     private val discordMessageHandler: DiscordMessageHandler,
 ) {

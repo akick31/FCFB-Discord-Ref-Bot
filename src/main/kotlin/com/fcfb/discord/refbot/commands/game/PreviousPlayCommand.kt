@@ -2,8 +2,10 @@ package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
 import com.fcfb.discord.refbot.api.game.PlayClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.handlers.discord.DiscordMessageHandler
 import com.fcfb.discord.refbot.handlers.discord.PlayAnimationHandler
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -14,15 +16,20 @@ class PreviousPlayCommand(
     private val playClient: PlayClient,
     private val discordMessageHandler: DiscordMessageHandler,
     private val playAnimationHandler: PlayAnimationHandler,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "previous_play"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "previous_play",
+            name,
             "Post the previous play result (useful when a play result was missed due to race conditions)",
         )
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is calling previous_play in channel ${interaction.channelId.value}",
         )

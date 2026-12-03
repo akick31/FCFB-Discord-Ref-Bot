@@ -15,18 +15,3 @@ data class PagedResponse<T>(
     @JsonProperty("number_of_elements") val numberOfElements: Int,
     @JsonProperty("empty") val empty: Boolean,
 )
-
-data class Pageable(
-    @JsonProperty("sort") val sort: Sort,
-    @JsonProperty("offset") val offset: Int,
-    @JsonProperty("page_number") val pageNumber: Int,
-    @JsonProperty("page_size") val pageSize: Int,
-    @JsonProperty("paged") val paged: Boolean,
-    @JsonProperty("unpaged") val unpaged: Boolean,
-)
-
-data class Sort(
-    @JsonProperty("empty") val empty: Boolean,
-    @JsonProperty("sorted") val sorted: Boolean,
-    @JsonProperty("unsorted") val unsorted: Boolean,
-)

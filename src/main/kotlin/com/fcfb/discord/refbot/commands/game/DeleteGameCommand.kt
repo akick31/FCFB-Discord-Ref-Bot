@@ -1,6 +1,8 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -11,15 +13,20 @@ import java.lang.Thread.sleep
 
 class DeleteGameCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "delete_game"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "delete_game",
+            name,
             "Delete the game in this channel",
         )
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is deleting a game at channel ${interaction.channelId.value}",
         )

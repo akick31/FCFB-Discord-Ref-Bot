@@ -1,6 +1,9 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.model.dto.PollingConfig
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.polling.GameWeekPollingUtils
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
@@ -10,10 +13,12 @@ import dev.kord.rest.builder.interaction.integer
 
 class StartWeekCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "start_week"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "start_week",
+            name,
             "Start all games for a given week",
         ) {
             integer("season", "Season number") {
@@ -25,7 +30,10 @@ class StartWeekCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         val season = command.options["season"]!!.value.toString().toInt()
         val week = command.options["week"]!!.value.toString().toInt()
@@ -58,7 +66,7 @@ class StartWeekCommand(
                     gameClient = gameClient,
                     response = response,
                     config =
-                        GameWeekPollingUtils.PollingConfig(
+                        PollingConfig(
                             jobId = jobId,
                             title = "Game Week Start -- Season $season, Week $week",
                             onComplete = { pollingResult ->

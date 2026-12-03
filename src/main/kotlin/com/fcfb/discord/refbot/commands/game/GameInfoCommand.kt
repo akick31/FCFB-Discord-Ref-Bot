@@ -1,8 +1,11 @@
 package com.fcfb.discord.refbot.commands.game
 
 import com.fcfb.discord.refbot.api.game.GameClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.enums.team.TeamSide
+import com.fcfb.discord.refbot.model.enums.user.UserRole
+import com.fcfb.discord.refbot.utils.game.GameDescriptionUtils
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -10,15 +13,21 @@ import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 
 class GameInfoCommand(
     private val gameClient: GameClient,
-) {
-    suspend fun register(client: Kord) {
+    private val gameDescriptionUtils: GameDescriptionUtils,
+) : Command {
+    override val name = "game_info"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "game_info",
+            name,
             "Get general game information",
         )
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         Logger.info(
             "${interaction.user.username} is getting game information in channel ${interaction.channelId.value}",
         )
@@ -59,6 +68,14 @@ class GameInfoCommand(
         messageContent += "**Subdivision**: ${game.subdivision}\n"
         if (game.tvChannel != null) {
             messageContent += "**TV Channel**: ${game.tvChannel}\n"
+        }
+        val kickoffLine = gameDescriptionUtils.formatKickoff(game)
+        if (kickoffLine != null) {
+            messageContent += "$kickoffLine\n"
+        }
+        val weatherLine = gameDescriptionUtils.formatWeather(game)
+        if (weatherLine != null) {
+            messageContent += "$weatherLine\n"
         }
         if (game.startTime != null) {
             messageContent += "**Start Time**: ${game.startTime}\n"

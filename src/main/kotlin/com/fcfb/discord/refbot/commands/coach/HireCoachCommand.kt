@@ -1,7 +1,9 @@
 package com.fcfb.discord.refbot.commands.coach
 
 import com.fcfb.discord.refbot.api.team.TeamClient
+import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.model.enums.user.CoachPosition
+import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.respond
@@ -11,10 +13,12 @@ import dev.kord.rest.builder.interaction.user
 
 class HireCoachCommand(
     private val teamClient: TeamClient,
-) {
-    suspend fun register(client: Kord) {
+) : Command {
+    override val name = "hire_coach"
+
+    override suspend fun register(client: Kord) {
         client.createGlobalChatInputCommand(
-            "hire_coach",
+            name,
             "Hire a coach for a team",
         ) {
             user("coach", "Coach") {
@@ -34,7 +38,10 @@ class HireCoachCommand(
         }
     }
 
-    suspend fun execute(interaction: ChatInputCommandInteraction) {
+    override suspend fun execute(
+        interaction: ChatInputCommandInteraction,
+        userRole: UserRole,
+    ) {
         val command = interaction.command
         Logger.info("${interaction.user.username} is hiring a new coach for ${command.options["team"]!!.value}")
         val response = interaction.deferPublicResponse()

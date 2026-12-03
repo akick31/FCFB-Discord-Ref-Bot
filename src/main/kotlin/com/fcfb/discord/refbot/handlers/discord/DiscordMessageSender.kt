@@ -1,8 +1,8 @@
 package com.fcfb.discord.refbot.handlers.discord
 
+import com.fcfb.discord.refbot.exception.GameMessageFailedException
 import com.fcfb.discord.refbot.handlers.system.FileHandler
 import com.fcfb.discord.refbot.model.enums.message.Error
-import com.fcfb.discord.refbot.utils.system.GameMessageFailedException
 import com.fcfb.discord.refbot.utils.system.Logger
 import com.kotlindiscord.kord.extensions.utils.getJumpUrl
 import dev.kord.core.behavior.channel.createMessage
