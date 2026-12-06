@@ -3,6 +3,7 @@ package com.fcfb.discord.refbot.api.game
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fcfb.discord.refbot.api.utils.ApiExecutor
 import com.fcfb.discord.refbot.api.utils.ApiUtils
+import com.fcfb.discord.refbot.model.domain.GAME_JSON
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.enums.game.GameType
 import com.fcfb.discord.refbot.model.enums.team.Subdivision
@@ -23,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GameClientLifecycleTest {
     private val status = AtomicInteger(200)
@@ -34,26 +36,16 @@ class GameClientLifecycleTest {
             install(ContentNegotiation) { jackson {} }
             defaultRequest { header("X-Service-Key", "test-service-key") }
         }
+    private val serviceKeys = ConcurrentLinkedQueue<String>()
     private lateinit var client: GameClient
-    private val gameJson = """{
-        "game_id":7,"home_team":"Texas","away_team":"Oklahoma",
-        "home_coaches":[],"away_coaches":[],"home_coach_discord_ids":[],"away_coach_discord_ids":[],
-        "home_score":0,"away_score":0,"possession":"HOME","quarter":1,"clock":"7:00",
-        "ball_location":35,"down":1,"yards_to_go":10,"waiting_on":"AWAY","num_plays":0,
-        "home_timeouts":3,"away_timeouts":3,"home_platform":"DISCORD","away_platform":"DISCORD",
-        "coin_toss_winner":"HOME","coin_toss_choice":"RECEIVE",
-        "overtime_coin_toss_winner":"AWAY","overtime_coin_toss_choice":"DEFENSE",
-        "game_status":"OVERTIME","clock_stopped":false,"close_game":false,"close_game_pinged":false,
-        "upset_alert":false,"upset_alert_pinged":false
-    }"""
 
     @BeforeTest
     fun startServer() {
         server.createContext("/") { exchange ->
             requests.add(exchange.requestMethod to exchange.requestURI.toString())
             bodies.add(exchange.requestBody.bufferedReader().use { it.readText() })
-            assertEquals("test-service-key", exchange.requestHeaders.getFirst("X-Service-Key"))
-            val responseJson = if (exchange.requestURI.path.endsWith("/all")) "[$gameJson]" else gameJson
+            serviceKeys.add(exchange.requestHeaders.getFirst("X-Service-Key") ?: "")
+            val responseJson = if (exchange.requestURI.path.endsWith("/all")) "[$GAME_JSON]" else GAME_JSON
             val body = (if (status.get() in listOf(200, 201)) responseJson else """{"error":"Request rejected"}""").toByteArray()
             exchange.responseHeaders.set("Content-Type", "application/json")
             exchange.sendResponseHeaders(status.get(), body.size.toLong())
@@ -104,6 +96,7 @@ class GameClientLifecycleTest {
                 assertEquals("SCRIMMAGE", json["gameType"].asText())
             }
             assertEquals(listOf("", "", ""), bodies.drop(2))
+            assertTrue(serviceKeys.all { it == "test-service-key" }, "every request must carry the service key: $serviceKeys")
         }
 
     @Test
@@ -123,5 +116,6 @@ class GameClientLifecycleTest {
                 assertEquals(mapOf<Game?, String?>(null to "Request rejected"), client.endGame(123uL))
                 assertEquals(mapOf<List<Game>?, String?>(null to "Request rejected"), client.endAllGames())
             }
+            assertTrue(serviceKeys.all { it == "test-service-key" }, "every request must carry the service key: $serviceKeys")
         }
 }

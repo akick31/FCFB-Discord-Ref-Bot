@@ -3,6 +3,7 @@ package com.fcfb.discord.refbot.commands.game
 import com.fcfb.discord.refbot.api.game.ChartClient
 import com.fcfb.discord.refbot.api.game.GameClient
 import com.fcfb.discord.refbot.commands.infrastructure.Command
+import com.fcfb.discord.refbot.handlers.system.FileHandler
 import com.fcfb.discord.refbot.model.config.DiscordProperties
 import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
@@ -14,15 +15,18 @@ import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 import dev.kord.rest.builder.interaction.integer
 import dev.kord.rest.builder.interaction.string
 import dev.kord.rest.builder.message.addFile
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
+import java.util.UUID
 
 abstract class ChartCommand(
     protected val chartClient: ChartClient,
     protected val gameClient: GameClient,
     protected val discordProperties: DiscordProperties,
+    private val fileHandler: FileHandler,
 ) : Command {
     abstract val commandDescription: String
     abstract val chartLabel: String
@@ -47,6 +51,8 @@ abstract class ChartCommand(
 
         const val SEASON_OPTION = "season"
         const val SEASON_DESCRIPTION = "Season number (required if using team names)"
+
+        val IMAGES_DIRECTORY = File("images")
     }
 
     override suspend fun register(client: Kord) {
@@ -133,23 +139,38 @@ abstract class ChartCommand(
                 return
             }
 
-            chartDataList.forEachIndexed { index, chartData ->
-                val chartUrl = saveChartToFile(chartData, "${chartFilePrefix}_${index + 1}", finalGameId ?: 0)
-
-                val gameInfo = resolveGameInfo(finalGameId, firstTeam, secondTeam, season)
-
-                if (index == 0) {
-                    interaction.respondPublic {
-                        addFile(Paths.get(chartUrl))
-                        content = gameInfo
-                    }
-                } else {
-                    interaction.channel.createMessage {
-                        addFile(Paths.get(chartUrl))
-                        content = gameInfo
+            val chartFiles =
+                chartDataList.mapIndexed { index, chartData ->
+                    saveChartToFile(chartData, "${chartFilePrefix}_${index + 1}", finalGameId ?: 0)
+                }
+            if (chartFiles.any { it == null }) {
+                chartFiles.filterNotNull().forEach { fileHandler.deleteFile(it) }
+                interaction.respondEphemeral {
+                    content = "**Error**: Failed to save $chartLabel. Please try again."
+                }
+                return
+            }
+            val savedCharts = chartFiles.filterNotNull()
+            val gameInfo = resolveGameInfo(finalGameId, firstTeam, secondTeam, season)
+            try {
+                savedCharts.forEachIndexed { index, chartUrl ->
+                    if (index == 0) {
+                        interaction.respondPublic {
+                            addFile(Paths.get(chartUrl))
+                            content = gameInfo
+                        }
+                    } else {
+                        interaction.channel.createMessage {
+                            addFile(Paths.get(chartUrl))
+                            content = gameInfo
+                        }
                     }
                 }
+            } finally {
+                savedCharts.forEach { fileHandler.deleteFile(it) }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.error("Error in ${this::class.simpleName}: ${e.message}", e)
             interaction.respondEphemeral {
@@ -170,8 +191,11 @@ abstract class ChartCommand(
         return try {
             val gameResponse = gameClient.getGameByGameId("$finalGameId")
             val game = gameResponse.keys.firstOrNull()
-            if (game != null) {
-                "https://discord.com/channels/${discordProperties.guildId}/${game.homePlatformId}"
+            if (game == null) {
+                "Game ID: $finalGameId"
+            } else if (game.homePlatformId != null) {
+                "Game ID: $finalGameId\n" +
+                    "Game Details: https://discord.com/channels/${discordProperties.guildId}/${game.homePlatformId}"
             } else {
                 "Game ID: $finalGameId"
             }
@@ -181,32 +205,30 @@ abstract class ChartCommand(
         }
     }
 
-    private fun saveChartToFile(
+    internal fun saveChartToFile(
         chartData: ByteArray,
         chartType: String,
         gameId: Int,
-    ): String {
+        imagesDir: File = IMAGES_DIRECTORY,
+    ): String? {
         val fileName =
             if (gameId > 0) {
-                "images/${gameId}_$chartType.png"
+                "${gameId}_${chartType}_${UUID.randomUUID()}.png"
             } else {
-                "images/${chartType}_${System.currentTimeMillis()}.png"
+                "${chartType}_${UUID.randomUUID()}.png"
             }
 
-        val file = File(fileName)
-        try {
-            val imagesDir = File("images")
-            if (!imagesDir.exists()) {
-                if (imagesDir.mkdirs()) {
-                    Logger.info("Created images directory: ${imagesDir.absolutePath}")
-                } else {
-                    Logger.info("Failed to create images directory.")
-                }
+        val file = File(imagesDir, fileName)
+        return try {
+            if (!imagesDir.exists() && !imagesDir.mkdirs()) {
+                Logger.error("Failed to create images directory: ${imagesDir.absolutePath}")
+                return null
             }
             Files.write(file.toPath(), chartData, StandardOpenOption.CREATE)
+            file.path
         } catch (e: Exception) {
-            Logger.error("Failed to write chart image: ${e.stackTraceToString()}")
+            Logger.error("Failed to write chart image to ${file.path}: ${e.message}", e)
+            null
         }
-        return file.path
     }
 }

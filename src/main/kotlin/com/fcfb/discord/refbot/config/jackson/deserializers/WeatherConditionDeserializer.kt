@@ -12,5 +12,6 @@ class WeatherConditionDeserializer : JsonDeserializer<WeatherCondition?>() {
     ): WeatherCondition? {
         val value = parser.text.uppercase()
         return WeatherCondition.entries.find { it.name == value }
+            ?: throw IllegalArgumentException("Invalid Weather Condition value: $value")
     }
 }

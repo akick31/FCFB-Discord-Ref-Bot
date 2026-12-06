@@ -80,7 +80,7 @@ class PreviousPlayCommand(
         } catch (e: Exception) {
             Logger.error("Failed to post previous play: ${e.message}", e)
             response.respond {
-                this.content = "Error: Failed to post previous play. ${e.message}"
+                this.content = "Error: Failed to post previous play. Please try again."
             }
         }
     }

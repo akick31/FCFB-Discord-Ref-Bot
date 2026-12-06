@@ -10,7 +10,6 @@ import com.fcfb.discord.refbot.handlers.discord.DiscordMessageSender
 import com.fcfb.discord.refbot.handlers.discord.PlayAnimationHandler
 import com.fcfb.discord.refbot.handlers.discord.RedZoneChannelHandler
 import com.fcfb.discord.refbot.handlers.discord.TextChannelThreadHandler
-import com.fcfb.discord.refbot.handlers.discord.UpsetAlertHandler
 import com.fcfb.discord.refbot.handlers.system.ErrorHandler
 import com.fcfb.discord.refbot.model.domain.Game
 import com.fcfb.discord.refbot.model.domain.Play
@@ -35,7 +34,6 @@ class GameHandler(
     private val playClient: PlayClient,
     private val gameUtils: GameUtils,
     private val closeGameAlertHandler: CloseGameAlertHandler,
-    private val upsetAlertHandler: UpsetAlertHandler,
     private val redZoneChannelHandler: RedZoneChannelHandler,
     private val playAnimationHandler: PlayAnimationHandler,
     private val errorHandler: ErrorHandler,
@@ -151,10 +149,16 @@ class GameHandler(
                 runoffType,
                 timeoutCalled,
             )
-        var playOutcome =
-            playApiResponse.keys.firstOrNull()
-                ?: recoverProcessedPlay(game)
-                ?: return errorHandler.customErrorMessage(message, playApiResponse.values.firstOrNull() ?: "Could not determine error")
+        var playOutcome = playApiResponse.keys.firstOrNull()
+        if (playOutcome == null) {
+            val error = playApiResponse.values.firstOrNull()
+            if (error != null) {
+                return errorHandler.customErrorMessage(message, error)
+            }
+            playOutcome =
+                recoverProcessedPlay(game)
+                    ?: return errorHandler.customErrorMessage(message, "Could not determine error")
+        }
 
         if (playOutcome.gameId != game.gameId) {
             val correctPlayResponse = playClient.getPreviousPlay(game.gameId)
@@ -181,7 +185,6 @@ class GameHandler(
         textChannelThreadHandler.updateThread(gameThread, updatedGame)
         redZoneChannelHandler.handleRedZone(client, playOutcome, updatedGame, playOutcomeMessage)
         closeGameAlertHandler.handleCloseGame(client, updatedGame, playOutcomeMessage)
-        upsetAlertHandler.handleUpsetAlert(client, updatedGame, playOutcomeMessage)
 
         when (updatedGame.gameStatus) {
             GameStatus.FINAL -> {

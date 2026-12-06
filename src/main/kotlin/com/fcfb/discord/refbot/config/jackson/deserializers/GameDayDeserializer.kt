@@ -12,5 +12,6 @@ class GameDayDeserializer : JsonDeserializer<GameDay?>() {
     ): GameDay? {
         val value = parser.text.uppercase()
         return GameDay.entries.find { it.name == value }
+            ?: throw IllegalArgumentException("Invalid Game Day value: $value")
     }
 }

@@ -15,10 +15,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class GameClientStatusTest {
     private val status = AtomicInteger(204)
     private val requests = ConcurrentLinkedQueue<Pair<String, String>>()
+    private val serviceKeys = ConcurrentLinkedQueue<String>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val httpClient =
         HttpClient(CIO) {
@@ -30,7 +32,7 @@ class GameClientStatusTest {
     fun startServer() {
         server.createContext("/") { exchange ->
             requests.add(exchange.requestMethod to exchange.requestURI.toString())
-            assertEquals("test-service-key", exchange.requestHeaders.getFirst("X-Service-Key"))
+            serviceKeys.add(exchange.requestHeaders.getFirst("X-Service-Key") ?: "")
             exchange.sendResponseHeaders(status.get(), -1)
             exchange.close()
         }
@@ -48,14 +50,11 @@ class GameClientStatusTest {
     fun alertMarkersAcceptEmpty204Responses() =
         runBlocking {
             assertEquals(true, client.markCloseGamePinged(7))
-            assertEquals(true, client.markUpsetAlertPinged(7))
             assertEquals(
-                listOf(
-                    "PUT" to "/api/v1/arceus/game/close-game-pinged?gameId=7",
-                    "PUT" to "/api/v1/arceus/game/upset-alert-pinged?gameId=7",
-                ),
+                listOf("PUT" to "/api/v1/arceus/game/close-game-pinged?gameId=7"),
                 requests.toList(),
             )
+            assertTrue(serviceKeys.all { it == "test-service-key" }, "every request must carry the service key: $serviceKeys")
         }
 
     @Test
@@ -64,8 +63,8 @@ class GameClientStatusTest {
             for (code in listOf(200, 403, 500)) {
                 status.set(code)
                 assertEquals(false, client.markCloseGamePinged(7))
-                assertEquals(false, client.markUpsetAlertPinged(7))
             }
+            assertTrue(serviceKeys.all { it == "test-service-key" }, "every request must carry the service key: $serviceKeys")
         }
 
     @Test
@@ -75,5 +74,6 @@ class GameClientStatusTest {
             assertEquals(true, client.updateLastMessageTimestamp(7))
             status.set(204)
             assertEquals(false, client.updateLastMessageTimestamp(7))
+            assertTrue(serviceKeys.all { it == "test-service-key" }, "every request must carry the service key: $serviceKeys")
         }
 }

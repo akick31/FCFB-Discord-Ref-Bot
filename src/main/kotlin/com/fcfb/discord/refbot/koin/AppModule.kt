@@ -55,7 +55,6 @@ import com.fcfb.discord.refbot.handlers.discord.GameScorePoster
 import com.fcfb.discord.refbot.handlers.discord.PlayAnimationHandler
 import com.fcfb.discord.refbot.handlers.discord.RedZoneChannelHandler
 import com.fcfb.discord.refbot.handlers.discord.TextChannelThreadHandler
-import com.fcfb.discord.refbot.handlers.discord.UpsetAlertHandler
 import com.fcfb.discord.refbot.handlers.game.GameHandler
 import com.fcfb.discord.refbot.handlers.system.ErrorHandler
 import com.fcfb.discord.refbot.handlers.system.FileHandler
@@ -109,7 +108,6 @@ val appModule =
         singleOf(::RedZoneChannelHandler)
         singleOf(::PlayAnimationHandler)
         singleOf(::CloseGameAlertHandler)
-        singleOf(::UpsetAlertHandler)
         singleOf(::DeleteGameCommand) bind Command::class
         singleOf(::RestartGameCommand) bind Command::class
         singleOf(::EndGameCommand) bind Command::class

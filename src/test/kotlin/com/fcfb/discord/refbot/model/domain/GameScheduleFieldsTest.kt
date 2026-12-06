@@ -1,12 +1,15 @@
 package com.fcfb.discord.refbot.model.domain
 
+import com.fasterxml.jackson.databind.JsonMappingException
 import com.fcfb.discord.refbot.config.jackson.JacksonConfig
 import com.fcfb.discord.refbot.model.enums.game.GameDay
 import com.fcfb.discord.refbot.model.enums.game.TimeSlot
 import com.fcfb.discord.refbot.model.enums.game.WeatherCondition
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GameScheduleFieldsTest {
     private val mapper = JacksonConfig().configureGameMapping()
@@ -70,26 +73,25 @@ class GameScheduleFieldsTest {
     }
 
     @Test
-    fun unknownScheduleValuesDeserializeToNullWithoutThrowing() {
-        val game =
-            mapper.readValue(
-                gameJson(
-                    "\"game_day\": \"MONDAY\", " +
-                        "\"time_slot\": \"MIDDAY\", " +
-                        "\"weather_condition\": \"MONSOON\", " +
-                        "\"temperature_f\": 24, " +
-                        "\"wind_mph\": 12, " +
-                        "\"weather_overridden\": true",
-                ),
-                Game::class.java,
-            )
+    fun unknownScheduleValuesFailDeserialization() {
+        assertInvalidScheduleValue("\"game_day\": \"MONDAY\"", "Invalid Game Day value: MONDAY")
+        assertInvalidScheduleValue("\"time_slot\": \"MIDDAY\"", "Invalid Time Slot value: MIDDAY")
+        assertInvalidScheduleValue(
+            "\"weather_condition\": \"MONSOON\"",
+            "Invalid Weather Condition value: MONSOON",
+        )
+    }
 
-        assertNull(game.gameDay)
-        assertNull(game.timeSlot)
-        assertNull(game.weatherCondition)
-        assertEquals(24, game.temperatureF)
-        assertEquals(12, game.windMph)
-        assertEquals(true, game.weatherOverridden)
+    private fun assertInvalidScheduleValue(
+        fieldJson: String,
+        expectedMessage: String,
+    ) {
+        val exception =
+            assertFailsWith<JsonMappingException> {
+                mapper.readValue(gameJson(fieldJson), Game::class.java)
+            }
+        assertTrue(exception.cause is IllegalArgumentException)
+        assertTrue(exception.message.orEmpty().contains(expectedMessage))
     }
 
     private fun gameJson(vararg extraFields: String): String {

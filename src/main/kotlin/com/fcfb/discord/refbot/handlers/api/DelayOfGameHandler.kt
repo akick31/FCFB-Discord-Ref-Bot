@@ -89,7 +89,9 @@ class DelayOfGameHandler(
                 systemUtils.retry {
                     discordMessageHandler.sendGameMessage(client, game, Scenario.GAME_START, null, null, gameThread)
                 }
-            gameClient.updateRequestMessageId(game.gameId, listOf(coinTossRequest))
+            if (!gameClient.updateRequestMessageId(game.gameId, listOf(coinTossRequest))) {
+                Logger.warn("Failed to update the request message ID for game ${game.gameId} after the delay of game coin toss prompt")
+            }
         }
     }
 

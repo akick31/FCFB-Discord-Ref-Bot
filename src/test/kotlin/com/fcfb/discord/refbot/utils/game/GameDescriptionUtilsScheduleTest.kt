@@ -2,12 +2,10 @@ package com.fcfb.discord.refbot.utils.game
 
 import com.fcfb.discord.refbot.api.team.ConferenceClient
 import com.fcfb.discord.refbot.api.team.TeamClient
-import com.fcfb.discord.refbot.model.domain.Game
+import com.fcfb.discord.refbot.model.domain.testGame
 import com.fcfb.discord.refbot.model.enums.game.GameDay
 import com.fcfb.discord.refbot.model.enums.game.TimeSlot
 import com.fcfb.discord.refbot.model.enums.game.WeatherCondition
-import com.fcfb.discord.refbot.model.enums.system.Platform
-import com.fcfb.discord.refbot.model.enums.team.TeamSide
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -106,83 +104,4 @@ class GameDescriptionUtilsScheduleTest {
     fun nullWhenNoWeatherCondition() {
         assertNull(utils.formatWeather(testGame()))
     }
-
-    private fun testGame(
-        gameDay: GameDay? = null,
-        timeSlot: TimeSlot? = null,
-        weatherCondition: WeatherCondition? = null,
-        temperatureF: Int? = null,
-        windMph: Int? = null,
-    ): Game =
-        Game(
-            gameId = 7,
-            homeTeam = "Texas",
-            awayTeam = "Oklahoma",
-            homeCoaches = emptyList(),
-            awayCoaches = emptyList(),
-            homeCoachDiscordIds = emptyList(),
-            awayCoachDiscordIds = emptyList(),
-            homeOffensivePlaybook = null,
-            awayOffensivePlaybook = null,
-            homeDefensivePlaybook = null,
-            awayDefensivePlaybook = null,
-            homeScore = 10,
-            awayScore = 7,
-            possession = TeamSide.HOME,
-            quarter = 1,
-            clock = "15:00",
-            ballLocation = 25,
-            down = 1,
-            yardsToGo = 10,
-            tvChannel = null,
-            gameDay = gameDay,
-            timeSlot = timeSlot,
-            weatherCondition = weatherCondition,
-            temperatureF = temperatureF,
-            windMph = windMph,
-            startTime = null,
-            location = null,
-            homeTeamRank = null,
-            homeWins = null,
-            homeLosses = null,
-            awayTeamRank = null,
-            awayWins = null,
-            awayLosses = null,
-            subdivision = null,
-            timestamp = null,
-            winProbability = null,
-            season = null,
-            week = null,
-            waitingOn = TeamSide.AWAY,
-            numPlays = 3,
-            homeTimeouts = 3,
-            awayTimeouts = 3,
-            coinTossWinner = null,
-            coinTossChoice = null,
-            overtimeCoinTossWinner = null,
-            overtimeCoinTossChoice = null,
-            homePlatform = Platform.DISCORD,
-            homePlatformId = null,
-            awayPlatform = Platform.DISCORD,
-            awayPlatformId = null,
-            lastMessageTimestamp = null,
-            gameTimer = null,
-            gameWarning = null,
-            currentPlayType = null,
-            currentPlayId = null,
-            clockStopped = false,
-            requestMessageId = null,
-            gameStatus = null,
-            gameType = null,
-            gameMode = null,
-            overtimeHalf = null,
-            closeGame = false,
-            closeGamePinged = false,
-            upsetAlert = false,
-            upsetAlertPinged = false,
-            homeVegasSpread = null,
-            awayVegasSpread = null,
-            postseasonGameLogo = null,
-            postseasonGameName = null,
-        )
 }

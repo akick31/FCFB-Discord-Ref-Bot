@@ -20,7 +20,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.Dispatchers
@@ -163,11 +162,6 @@ class GameClient(
         return putRequestStatus(endpointUrl, expectedStatus = 204)
     }
 
-    internal suspend fun markUpsetAlertPinged(gameId: Int): Boolean {
-        val endpointUrl = "$baseUrl/game/upset-alert-pinged?gameId=$gameId"
-        return putRequestStatus(endpointUrl, expectedStatus = 204)
-    }
-
     internal suspend fun startWeek(
         season: Int,
         week: Int,
@@ -186,18 +180,21 @@ class GameClient(
 
     internal suspend fun getGameWeekJobStatus(jobId: String): Map<String, Any?>? {
         val endpointUrl = "$baseUrl/start-game-week-job/status?jobId=$jobId"
-        return try {
-            val response =
-                httpClient.get(endpointUrl) {
-                    contentType(ContentType.Application.Json)
-                }
-            val jsonResponse = response.bodyAsText()
-            val objectMapper = JacksonConfig().configureGameMapping()
-            objectMapper.readValue(jsonResponse, object : com.fasterxml.jackson.core.type.TypeReference<Map<String, Any?>>() {})
-        } catch (e: Exception) {
-            Logger.error("Error polling job status: ${e.message}")
-            null
-        }
+        val result =
+            apiExecutor.execute(
+                httpClient,
+                "Unknown error occurred while polling the start-game-week job status",
+                { jsonResponse ->
+                    val objectMapper = JacksonConfig().configureGameMapping()
+                    objectMapper.readValue(jsonResponse, object : TypeReference<Map<String, Any?>>() {})
+                },
+                { client ->
+                    client.get(endpointUrl) {
+                        contentType(ContentType.Application.Json)
+                    }
+                },
+            )
+        return result.keys.firstOrNull()
     }
 
     internal suspend fun retryFailedGames(jobId: String): Map<String?, String?> {

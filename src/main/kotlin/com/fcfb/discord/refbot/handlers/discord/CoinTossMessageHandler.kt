@@ -71,9 +71,7 @@ class CoinTossMessageHandler(
         val coinTossWinningCoachList = fetchCoinTossWinners(client, game, message) ?: return
         val coinTossOutcomeMessage = sendCoinTossOutcomeForGameStatus(message, game.gameStatus, coinTossWinningCoachList) ?: return
 
-        try {
-            gameClient.updateRequestMessageId(game.gameId, listOf(coinTossOutcomeMessage))
-        } catch (e: Exception) {
+        if (!gameClient.updateRequestMessageId(game.gameId, listOf(coinTossOutcomeMessage))) {
             messageSender.sendMessageFromMessageObject(message, Error.FAILED_TO_SEND_NUMBER_REQUEST_MESSAGE.message, null)
         }
     }
@@ -130,9 +128,7 @@ class CoinTossMessageHandler(
                 null,
                 false,
             )
-        try {
-            gameClient.updateRequestMessageId(game.gameId, listOf(coinTossRequestMessage))
-        } catch (e: Exception) {
+        if (!gameClient.updateRequestMessageId(game.gameId, listOf(coinTossRequestMessage))) {
             messageSender.sendMessageFromMessageObject(message, Error.FAILED_TO_SEND_NUMBER_REQUEST_MESSAGE.message, null)
         }
     }

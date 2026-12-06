@@ -141,7 +141,9 @@ class DiscordMessageHandler(
                 throw DefensiveNumberRequestFailedException(game.gameId)
             }
 
-            gameClient.updateRequestMessageId(game.gameId, numberRequestMessage)
+            if (!gameClient.updateRequestMessageId(game.gameId, numberRequestMessage)) {
+                Logger.warn("Failed to update the defensive number request message ID for game ${game.gameId}")
+            }
             gameClient.updateLastMessageTimestamp(game.gameId)
             logDeliveredDefensiveNumberRequest(game, play, numberRequestMessage, defensiveCoaches)
 
@@ -172,7 +174,7 @@ class DiscordMessageHandler(
                 kv("game_id", game.gameId),
                 kv("play_id", play?.playId ?: 0),
                 kv("message_id", message?.id?.value ?: 0.toULong()),
-                kv("message_location", defensiveCoaches.mapNotNull { it?.username }.toString()),
+                kv("message_location", defensiveCoaches.mapNotNull { it?.id?.value?.toString() }.joinToString(", ")),
             )
         }
     }
@@ -204,7 +206,9 @@ class DiscordMessageHandler(
                     )
                 }
 
-            gameClient.updateRequestMessageId(game.gameId, listOf(numberRequestMessage))
+            if (!gameClient.updateRequestMessageId(game.gameId, listOf(numberRequestMessage))) {
+                Logger.warn("Failed to update the offensive number request message ID for game ${game.gameId}")
+            }
             gameClient.updateLastMessageTimestamp(game.gameId)
             logDeliveredOffensiveNumberRequest(game, play, numberRequestMessage)
             numberRequestMessage
@@ -343,15 +347,18 @@ class DiscordMessageHandler(
         pingContent: String = "",
     ): Message {
         val scenario = resolvePlayOutcomeScenario(game, playOutcome)
-        if (message == null || (animationPath == null && pingContent.isBlank())) {
-            return retryPlayOutcomePost { sendGameMessage(client, game, scenario, playOutcome, message, null, false, includePings = false) }
-        }
-
-        val (content, embedData) = buildPlayOutcomeContent(client, game, scenario, playOutcome, pingContent)
+        var scorebugPath: String? = null
         return try {
-            sendPlayOutcomeWithOptionalAnimation(message, content, animationPath, embedData, playOutcome)
+            if (message == null || (animationPath == null && pingContent.isBlank())) {
+                retryPlayOutcomePost { sendGameMessage(client, game, scenario, playOutcome, message, null, false, includePings = false) }
+            } else {
+                val (content, embedData) = buildPlayOutcomeContent(client, game, scenario, playOutcome, pingContent)
+                scorebugPath = embedData?.image?.value?.url?.value
+                sendPlayOutcomeWithOptionalAnimation(message, content, animationPath, embedData, playOutcome)
+            }
         } finally {
             animationPath?.let { messageSender.discardAnimation(it) }
+            scorebugPath?.let { messageSender.discardAnimation(it) }
         }
     }
 

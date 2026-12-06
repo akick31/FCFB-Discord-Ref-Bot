@@ -4,6 +4,7 @@ import com.fcfb.discord.refbot.api.user.FCFBUserClient
 import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
+import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.behavior.interaction.response.respond
 import dev.kord.core.entity.interaction.ChatInputCommandInteraction
 import kotlinx.coroutines.slf4j.MDCContext
@@ -62,7 +63,13 @@ class CommandRegistry(
                     return@withContext
                 }
 
-                commandMap[commandName]?.execute(interaction, userRole)
+                val command = commandMap[commandName]
+                if (command == null) {
+                    Logger.error("Received dispatch for unregistered command `$commandName`; ignoring")
+                    interaction.respondEphemeral { content = "Unknown command `$commandName`." }
+                } else {
+                    command.execute(interaction, userRole)
+                }
             }
         } finally {
             MDC.remove("interaction_id")

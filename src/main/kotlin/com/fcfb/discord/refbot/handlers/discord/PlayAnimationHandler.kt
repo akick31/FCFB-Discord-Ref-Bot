@@ -12,18 +12,15 @@ class PlayAnimationHandler(
     /** Saves the play's animation to a temp file so it can be attached to the result message; null when there is none. */
     suspend fun downloadPlayAnimation(playOutcome: Play): String? {
         val bytes = playAnimationClient.getPlayAnimationByPlayId(playOutcome.playId) ?: return null
+        var file: File? = null
         return try {
-            val file = File(IMAGES_DIRECTORY, "${playOutcome.playId}_animation.gif")
-            file.parentFile.mkdirs()
+            file = File.createTempFile("play_${playOutcome.playId}_animation", ".gif")
             file.writeBytes(bytes)
             file.path
         } catch (e: IOException) {
+            file?.delete()
             Logger.error("Failed to save play animation for play ${playOutcome.playId}: ${e.message}", e)
             null
         }
-    }
-
-    companion object {
-        private const val IMAGES_DIRECTORY = "images"
     }
 }

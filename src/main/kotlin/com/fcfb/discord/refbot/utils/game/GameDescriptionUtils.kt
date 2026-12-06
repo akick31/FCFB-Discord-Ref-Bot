@@ -244,9 +244,9 @@ class GameDescriptionUtils(
         val imagesDir = File("images")
         if (!imagesDir.exists()) {
             if (imagesDir.mkdirs()) {
-                Logger.info("Created images directory: ${imagesDir.absolutePath}")
+                Logger.debug("Created images directory: ${imagesDir.absolutePath}")
             } else {
-                Logger.info("Failed to create images directory.")
+                Logger.error("Failed to create images directory: ${imagesDir.absolutePath}")
             }
         }
     }
@@ -352,12 +352,12 @@ class GameDescriptionUtils(
     private suspend fun getTeams(game: Game): Pair<Team?, Team?> {
         val homeTeamApiResponse = teamClient.getTeamByName(game.homeTeam)
         if (homeTeamApiResponse.keys.firstOrNull() == null) {
-            Logger.error("Error getting home team for upset alert: ${homeTeamApiResponse.values.firstOrNull()}")
+            Logger.error("Error getting home team: ${homeTeamApiResponse.values.firstOrNull()}")
         }
         val homeTeam = homeTeamApiResponse.keys.firstOrNull()
         val awayTeamApiResponse = teamClient.getTeamByName(game.awayTeam)
         if (awayTeamApiResponse.keys.firstOrNull() == null) {
-            Logger.error("Error getting away team for upset alert: ${awayTeamApiResponse.values.firstOrNull()}")
+            Logger.error("Error getting away team: ${awayTeamApiResponse.values.firstOrNull()}")
         }
         val awayTeam = awayTeamApiResponse.keys.firstOrNull()
         return Pair(homeTeam, awayTeam)

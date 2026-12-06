@@ -12,5 +12,6 @@ class TimeSlotDeserializer : JsonDeserializer<TimeSlot?>() {
     ): TimeSlot? {
         val value = parser.text.uppercase()
         return TimeSlot.entries.find { it.name == value }
+            ?: throw IllegalArgumentException("Invalid Time Slot value: $value")
     }
 }

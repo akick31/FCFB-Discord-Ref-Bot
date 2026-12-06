@@ -4,6 +4,7 @@ import com.fcfb.discord.refbot.api.game.GameClient
 import com.fcfb.discord.refbot.api.game.PlayClient
 import com.fcfb.discord.refbot.commands.infrastructure.Command
 import com.fcfb.discord.refbot.handlers.discord.PlayAnimationHandler
+import com.fcfb.discord.refbot.handlers.system.FileHandler
 import com.fcfb.discord.refbot.model.enums.user.UserRole
 import com.fcfb.discord.refbot.utils.system.Logger
 import dev.kord.core.Kord
@@ -16,6 +17,7 @@ class HighlightCommand(
     private val gameClient: GameClient,
     private val playClient: PlayClient,
     private val playAnimationHandler: PlayAnimationHandler,
+    private val fileHandler: FileHandler,
 ) : Command {
     override val name = "highlight"
 
@@ -65,7 +67,9 @@ class HighlightCommand(
             Logger.info("${interaction.user.username} posted a highlight for play ${play.playId} in game ${game.gameId}")
         } catch (e: Exception) {
             Logger.error("Failed to post highlight: ${e.message}", e)
-            response.respond { this.content = "Error: Failed to post the highlight. ${e.message}" }
+            response.respond { this.content = "Error: Failed to post the highlight. Please try again." }
+        } finally {
+            fileHandler.deleteFile(animationPath)
         }
     }
 }
